@@ -3,6 +3,7 @@ package com.sregfenterprises.corruptchairman.model
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.random.Random
 
 object FixtureGenerator {
 
@@ -152,11 +153,20 @@ object FixtureGenerator {
     }
 
     /**
-     * Mark matches as played.
+     * Simulate matches with basic random goals.
+     * Can be upgraded later with team strength, home advantage, etc.
      */
     fun simulateMatches(fixtures: List<Match>, maxGoals: Int = 5): MutableList<Match> {
         return fixtures.map { match ->
-            if (!match.played) match.apply { played = true } else match
+            if (!match.played) {
+                val homeGoals = Random.nextInt(0, maxGoals + 1)
+                val awayGoals = Random.nextInt(0, maxGoals + 1)
+                match.apply {
+                    this.homeGoals = homeGoals
+                    this.awayGoals = awayGoals
+                    this.played = true
+                }
+            } else match
         }.toMutableList()
     }
 }

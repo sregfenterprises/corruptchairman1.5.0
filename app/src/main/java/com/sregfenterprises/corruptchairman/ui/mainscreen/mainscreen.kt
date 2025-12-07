@@ -1,6 +1,5 @@
 package com.sregfenterprises.corruptchairman.ui.mainscreen
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Button
@@ -20,6 +19,7 @@ import androidx.navigation.compose.rememberNavController
 import com.sregfenterprises.corruptchairman.calendar.GameCalendarManager
 import com.sregfenterprises.corruptchairman.data.ClubRepository
 import com.sregfenterprises.corruptchairman.model.Club
+import com.sregfenterprises.corruptchairman.model.MatchSimulator
 import com.sregfenterprises.corruptchairman.ui.mainscreen.clubactivities.fixtures.FixturesScreen
 import com.sregfenterprises.corruptchairman.ui.mainscreen.clubactivities.clubactivitiesscreen
 import com.sregfenterprises.corruptchairman.ui.mainscreen.clubactivities.leaguetables.LeagueSelectionScreen
@@ -38,7 +38,6 @@ fun MainScreen(
 ) {
     val navController = rememberNavController()
 
-    // Fixtures ViewModel
     val fixturesViewModel: FixturesViewModel = viewModel(
         factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -51,13 +50,11 @@ fun MainScreen(
         }
     )
 
-    // Load fixtures automatically when club becomes available
     LaunchedEffect(myClub) {
         fixturesViewModel.loadFixtures(myClub)
     }
 
     NavHost(navController = navController, startDestination = "mainHome") {
-
         composable("mainHome") {
             MainHomeContent(
                 modifier = modifier,
@@ -127,11 +124,7 @@ private fun MainHomeContent(
     calendar: GameCalendarManager
 ) {
     val fixtures by fixturesViewModel.fixtures.collectAsState()
-
-    // Collect reactive date from calendar
     val currentDate by calendar.currentDate.collectAsState()
-
-    // Format date nicely
     val formatter = DateTimeFormatter.ofPattern("EEE dd.MM.yyyy")
 
     Column(
@@ -141,42 +134,47 @@ private fun MainHomeContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
-
         Spacer(Modifier.height(16.dp))
-
         Text(text = currentClub.name, style = MaterialTheme.typography.headlineMedium)
-
         Spacer(Modifier.height(8.dp))
-
         Box(
             modifier = Modifier
                 .size(100.dp)
                 .background(Color(android.graphics.Color.parseColor(currentClub.kitColor)))
         )
-
         Spacer(Modifier.height(24.dp))
-
         Button(
             onClick = onChairmanActivities,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
         ) { Text("Chairman Activities") }
-
         Button(
             onClick = onClubActivities,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
         ) { Text("Club Activities") }
-
         Spacer(Modifier.height(24.dp))
 
-        // Advance week (updates reactive date internally)
+        // ✅ Advance week button: handled in UI, not FixturesViewModel
         Button(
-            onClick = { fixturesViewModel.advanceWeek() },
+            onClick = {
+                // 1️⃣ Advance calendar
+                calendar.advanceWeek()
+
+                // 2️⃣ Determine previous week
+                val previousWeek = calendar.getCurrentWeek() - 1
+
+                // 3️⃣ Filter matches to simulate
+                val matchesToSimulate = fixtures.filter { it.week == previousWeek && !it.played }
+
+                // 4️⃣ Simulate matches externally
+                val simulatedMatches = MatchSimulator.simulateMatches(matchesToSimulate)
+
+                // 5️⃣ Update ViewModel with simulated matches
+                fixturesViewModel.updateFixturesAfterSimulation(simulatedMatches)
+            },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Advance Week") }
 
         Spacer(Modifier.height(12.dp))
-
-        // Display reactive in-game date
         Text("Current Date: ${currentDate.format(formatter)}")
     }
 }

@@ -35,7 +35,7 @@ class FixturesViewModel(
             if (existing.isNotEmpty()) {
                 _fixtures.value = existing
                     .filter { it.homeClubName == myClub.name || it.awayClubName == myClub.name }
-                    .sortedBy { it.date } // date already formatted: "Sat 06.09.2025 16:00"
+                    .sortedBy { it.date }
                 return@launch
             }
 
@@ -56,29 +56,15 @@ class FixturesViewModel(
     }
 
     /**
-     * Plays matches for the current calendar week.
-     * Does NOT filter displayed fixtures by week — all upcoming are visible.
-     * Updates fixtures after advancing the week so UI is reactive.
+     * Updates the fixtures after simulation is complete.
+     * Call this after MatchSimulator returns simulated matches.
      */
-    fun advanceWeek() {
+    fun updateFixturesAfterSimulation(simulatedMatches: List<Match>) {
         viewModelScope.launch {
+            simulatedMatches.forEach { repository.updateMatch(it) }
+
+            // Update reactive state for UI
             val club = userClub ?: return@launch
-
-            // 1️⃣ Advance the calendar first
-            calendar.advanceWeek()
-            val newWeek = calendar.getCurrentWeek()
-
-            // 2️⃣ Simulate matches for the previous week
-            val previousWeek = newWeek - 1
-            val allFixtures = repository.getFixturesForLeague(club.league)
-            val matchesThisWeek = allFixtures.filter { it.week == previousWeek && !it.played }
-
-            if (matchesThisWeek.isNotEmpty()) {
-                val simulated = FixtureGenerator.simulateMatches(matchesThisWeek)
-                simulated.forEach { repository.updateMatch(it) }
-            }
-
-            // 3️⃣ Update fixtures reactive flow
             val updated = repository.getFixturesForLeague(club.league)
             _fixtures.value = updated
                 .filter { it.homeClubName == club.name || it.awayClubName == club.name }
@@ -86,5 +72,8 @@ class FixturesViewModel(
         }
     }
 
+    /**
+     * Returns current in-game week from calendar.
+     */
     fun getPlayerWeek(): Int = calendar.getCurrentWeek()
 }

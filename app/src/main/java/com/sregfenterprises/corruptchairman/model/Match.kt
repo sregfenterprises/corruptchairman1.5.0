@@ -11,8 +11,8 @@ data class Match(
     val league: String,               // League name for filtering
     val date: String,                 // Match date
     val competitionType: CompetitionType,
-    val homeGoals: Int? = null,       // Nullable to show blank initially
-    val awayGoals: Int? = null,       // Nullable to show blank initially
+    var homeGoals: Int? = null,       // Nullable to show blank initially
+    var awayGoals: Int? = null,       // Nullable to show blank initially
     var played: Boolean = false,
     val week: Int = 1                 // Week number of the season
 )
